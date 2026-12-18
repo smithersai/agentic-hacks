@@ -81,7 +81,7 @@ ${email.body}`}
         ) : null}
 
         {/* Reply path: draft → you approve → send. The agent never sends unblessed. */}
-        <Branch if={triage?.category === "reply"}>
+        <Branch if={triage?.category === "reply"} then={
           <Sequence>
             <Task id="draft" output={draftSchema} agent={agents.smart}>
               {`Draft a reply to ${email?.from} re "${email?.subject}". Match a
@@ -106,16 +106,16 @@ ${draft.body}`}
               </Task>
             ) : null}
           </Sequence>
-        </Branch>
+        } />
 
         {/* Task path: hand it to the build loop instead of replying. */}
-        <Branch if={triage?.category === "task"}>
+        <Branch if={triage?.category === "task"} then={
           <Task id="dispatch" output={triageSchema} agent={agents.smart}>
             {`This email is a work request. Summarize it as a one-line task title
 and note that it should be handed to the compound-build workflow. (Wire a
 Subflow here to actually run it.)\n\n${email?.body}`}
           </Task>
-        </Branch>
+        } />
       </Sequence>
     </Workflow>
   );

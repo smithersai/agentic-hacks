@@ -69,7 +69,7 @@ ${transcript ? "" : `TRANSCRIPT:\n"""${ctx.input.transcript}"""`}`}
         <Parallel maxConcurrency={5}>
           {items.map((item, i) => (
             <Task
-              key={i}
+              key={String(i)}
               id={`ticket:${i}:${slug(item.title)}`}
               output={ticketSchema}
               agent={agents.cheapFast}

@@ -65,8 +65,8 @@ QUESTION: ${question}`}
           output={decisionSchema}
           agent={agents.smart}
           memory={{
-            recall: { namespace: "global", query: question, topK: 8 },
-            remember: { namespace: "global", key: "decisions" },
+            recall: { namespace: { kind: "global", id: "global" }, query: question, topK: 8 },
+            remember: { namespace: { kind: "global", id: "global" }, key: "decisions" },
           }}
         >
           {`Make a recommendation on the question, grounded in our actual history —

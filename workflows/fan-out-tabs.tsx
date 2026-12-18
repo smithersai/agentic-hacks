@@ -48,7 +48,7 @@ export default smithers((ctx) => {
       <Parallel maxConcurrency={concurrency}>
         {tasks.map((task, i) => (
           <Task
-            key={i}
+            key={String(i)}
             id={`tab:${i}:${slug(task)}`}
             output={taskResultSchema}
             agent={agents.smart}

@@ -93,7 +93,7 @@ ${validate ? JSON.stringify(validate) : "(pending)"}`}
           id="learning"
           output={learningSchema}
           agent={agents.cheapFast}
-          memory={{ remember: { namespace: "global", key: "build-learnings" } }}
+          memory={{ remember: { namespace: { kind: "global", id: "global" }, key: "build-learnings" } }}
         >
           {`In one or two sentences, capture the most reusable lesson from this
 build — a gotcha, a convention, a command that mattered. This is saved to
