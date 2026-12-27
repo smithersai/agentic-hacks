@@ -52,6 +52,16 @@ test("empty transcripts and empty task lists fail at the input boundary", () => 
   }
 });
 
+test("fan-out keeps repeated tasks and identical truncated slugs distinct and in order", () => {
+  const prefix = "a".repeat(40);
+  const tasks = [`${prefix} first`, `${prefix} second`, `  ${prefix} first  `];
+  const rendered = render(fan, { tasks, concurrency: 2 });
+  expect(Object.keys(rendered)).toEqual(tasks.map((_, i) => `tab:${i}:${prefix}`));
+  for (const [i, task] of tasks.entries()) {
+    expect(rendered[`tab:${i}:${prefix}`].children).toContain(`TASK: ${task.trim()}\n`);
+  }
+});
+
 test("pasted text stays inline and transcript paths remain usable", () => {
   for (const transcript of ["Alice: I will ship on Friday.", "Alice: Yes.\nBob: I'll follow up."]) {
     const prompt = render(meeting, { transcript }).extract.children;
