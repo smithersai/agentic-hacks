@@ -5,12 +5,14 @@ import { join } from "node:path";
 
 // Render the real workflow definitions without starting an agent or opening the user's database.
 const dir = mkdtempSync(join(tmpdir(), "workflow-test-"));
-const { createSmithers } = await import("smthrs");
+const { createSmithers, WaitForEvent } = await import("smthrs");
 let db = 0;
 mock.module("smthrs", () => ({
+  WaitForEvent,
   createSmithers: (schemas) => createSmithers(schemas, { dbPath: join(dir, String(db++) + ".db") }),
 }));
-mock.module("../agents", () => ({ agents: { smart: [], smartTool: [], cheapFast: [] } }));
+const agents = { smart: [], smartTool: [], cheapFast: [] };
+mock.module("../agents", () => ({ agents }));
 afterAll(() => {
   mock.restore();
   rmSync(dir, { recursive: true, force: true });
@@ -21,7 +23,13 @@ const { default: fan } = await import("../workflows/fan-out-tabs.tsx");
 const { default: compound } = await import("../workflows/compound-build.tsx");
 const { default: skill } = await import("../workflows/skill-from-example.tsx");
 
-function render(workflow, input, rounds = [{}]) {
+const { default: inbox } = await import("../workflows/inbox-agent.tsx");
+const { default: errand } = await import("../workflows/errand-runner.tsx");
+const { default: brain } = await import("../workflows/brain-dump-to-plan.tsx");
+const { default: digest } = await import("../workflows/morning-research-digest.tsx");
+const { default: recall } = await import("../workflows/knowledge-recall.tsx");
+
+function graph(workflow, input, rounds = [{}]) {
   const iteration = rounds.length - 1;
   const tree = workflow.build({
     input: workflow.inputSchema.parse(input),
@@ -33,16 +41,24 @@ function render(workflow, input, rounds = [{}]) {
     latest: (key) => rounds.map((round) => round[key]).findLast(Boolean),
   });
   const tasks = {};
+  const parallel = [];
   function visit(node) {
     if (Array.isArray(node)) return node.forEach(visit);
     if (!node?.props) return;
     const props = node.props;
     if (props.id) tasks[props.id] = props;
     if ("until" in props) tasks.loop = props;
+    if ("maxConcurrency" in props) parallel.push(props);
+    // Only collect work on the branch selected by the workflow.
+    if ("if" in props) visit(props.if ? props.then : props.else);
     visit(props.children);
   }
   visit(tree);
-  return tasks;
+  return { tasks, parallel };
+}
+
+function render(...args) {
+  return graph(...args).tasks;
 }
 
 test("empty transcripts and empty task lists fail at the input boundary", () => {
@@ -123,4 +139,63 @@ test("documented commands supply tasks and reference existing workflow files", (
   expect(Object.keys(render(fan, JSON.parse(input))).length).toBeGreaterThan(0);
   const cron = read("workflows/morning-research-digest.tsx").match(/cron add "[^"]+" (\S+)/);
   expect(existsSync(new URL(cron[1], root))).toBe(true);
+});
+
+// All cases share this file's one mock scope and isolated Smithers databases.
+const fixtures = { agents, graph, render, meeting, fan, compound, skill, inbox, errand, brain, digest, recall };
+const { registerWorkflowCases } = await import("./workflow-cases.js");
+registerWorkflowCases(fixtures);
+
+// Exhaust the three-round state space. Each validation and review is either
+// absent, rejected or accepted. Include interrupted and partially saved rounds.
+function* buildHistories() {
+  const outcomes = [undefined, false, true];
+  const rounds = (i) => outcomes.flatMap((valid) => outcomes.map((approved) => ({
+    validate: valid === undefined ? undefined : { allPassed: valid, failingSummary: "check-" + i },
+    review: approved === undefined ? undefined : { approved, feedback: "review-" + i },
+  })));
+  for (const first of rounds(0)) {
+    for (const second of rounds(1)) {
+      for (const last of rounds(2)) yield [first, second, last];
+    }
+  }
+}
+
+test("only the current pair of positive decisions can complete the build", () => {
+  let states = 0;
+  let accepted = 0;
+  for (const history of buildHistories()) {
+    const last = history[2];
+    const { loop } = render(compound, { maxIterations: 3 }, history);
+    const votes = [last.review?.approved, last.validate?.allPassed].filter(Boolean).length;
+    expect(loop.until).toBe(votes === 2);
+    expect(loop.onMaxReached).toBe("fail");
+    expect(loop.maxIterations).toBe(3);
+    states++;
+    if (loop.until) accepted++;
+  }
+  expect([states, accepted]).toEqual([729, 81]);
+});
+
+test("retry instructions contain exactly the preceding round's negative decisions", () => {
+  for (const history of buildHistories()) {
+    const { implement } = render(compound, { maxIterations: 3 }, history);
+    const markers = implement.children.match(/(?:check|review)-[012]/g) ?? [];
+    const expected = [];
+    if (history[1].validate?.allPassed === false) expected.push("check-1");
+    if (history[1].review?.approved === false) expected.push("review-1");
+    expect(markers).toEqual(expected);
+  }
+});
+
+test("the review and learning tasks never carry stale results through a missing output", () => {
+  for (const history of buildHistories()) {
+    const { review, learning } = render(compound, { maxIterations: 3 }, history);
+    const { validate, review: decision } = history[2];
+    expect(review.children.endsWith(validate ? JSON.stringify(validate) : "(pending)")).toBe(true);
+    expect(learning.children.split("\n").slice(-2)).toEqual([
+      "Validation: " + JSON.stringify(validate),
+      "Review: " + JSON.stringify(decision),
+    ]);
+  }
 });
