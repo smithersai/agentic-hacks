@@ -10,7 +10,7 @@
 // Give it a list of independent tasks; it runs up to `concurrency` at once and
 // returns every result together. One `smithers ps` line instead of six tabs.
 //
-//   smithers up fan-out-tabs.tsx --input '{
+//   smithers up workflows/fan-out-tabs.tsx --input '{
 //     "tasks":["upgrade eslint to v9","add OG tags to /blog","fix flaky auth test"],
 //     "concurrency":3 }'
 
@@ -20,9 +20,9 @@ import { agents } from "../agents";
 
 const inputSchema = z.object({
   /** Independent units of work — one per "tab". */
-  tasks: z.array(z.string()).default([]),
+  tasks: z.array(z.string().trim().min(1)).min(1),
   /** Max running at once. The article's sweet spot is 4–6. */
-  concurrency: z.number().int().default(5),
+  concurrency: z.number().int().positive().default(5),
 });
 
 const taskResultSchema = z.looseObject({
@@ -40,8 +40,7 @@ const slug = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
 export default smithers((ctx) => {
-  const tasks = ctx.input.tasks ?? [];
-  const concurrency = ctx.input.concurrency ?? 5;
+  const { tasks, concurrency } = ctx.input;
 
   return (
     <Workflow name="fan-out-tabs">

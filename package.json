@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Matt Van Horn's agentic engineering hacks, turned into durable Smithers workflows.",
   "scripts": {
+    "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -9,7 +9,7 @@
 //        the exemplar's shape* in a loop until it actually conforms. A generated
 //        skill that doesn't match the working pattern is worse than none.
 //
-//   smithers up skill-from-example.tsx --input '{
+//   smithers up workflows/skill-from-example.tsx --input '{
 //     "exemplar":".claude/skills/ship",
 //     "goal":"a /retro skill that summarizes the week from git log",
 //     "out":".claude/skills/retro" }'
@@ -25,7 +25,7 @@ const inputSchema = z.object({
   goal: z.string().default("Describe the new skill."),
   /** Where to write it. */
   out: z.string().default(".claude/skills/new-skill"),
-  maxIterations: z.number().int().default(3),
+  maxIterations: z.number().int().positive().default(3),
 });
 
 const studySchema = z.looseObject({
@@ -52,8 +52,8 @@ const { Workflow, Task, Sequence, Loop, smithers } = createSmithers({
 
 export default smithers((ctx) => {
   const { exemplar, goal, out, maxIterations } = ctx.input;
-  const study = ctx.outputMaybe("study", { nodeId: "study" });
-  const check = ctx.outputMaybe("check", { nodeId: "check" });
+  const study = ctx.latest("study", "study");
+  const check = ctx.latest("check", "check");
   const done = check?.conforms === true;
 
   return (
@@ -67,7 +67,7 @@ conventions a sibling skill must follow to look native.`}
         </Task>
 
         {/* Generate, then self-check against the exemplar's shape, looping on gaps. */}
-        <Loop until={done} maxIterations={maxIterations}>
+        <Loop until={done} maxIterations={maxIterations} onMaxReached="fail">
           <Sequence>
             <Task id="build" output={buildSchema} agent={agents.smart}>
               {`Create a new skill at "${out}" that achieves the goal below, built

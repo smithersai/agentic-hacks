@@ -30,9 +30,19 @@ Run any workflow by path:
 
 ```bash
 smithers up workflows/brain-dump-to-plan.tsx --input '{"prompt":"add per-org rate limits"}'
-smithers up workflows/fan-out-tabs.tsx -d     # detached/background — check `smithers ps`
+smithers up workflows/fan-out-tabs.tsx -d --input '{"tasks":["add OG tags to /blog","fix the flaky login test"]}'
+smithers up workflows/meeting-to-tickets.tsx --input '{"transcript":"Alice will share the draft on Friday.","format":"text"}'
 smithers graph workflows/inbox-agent.tsx      # render the graph without executing
 ```
+
+Meeting input accepts a file path or pasted text in `transcript`. Set `format` to
+`path` or `text` when the value could be ambiguous. Ticket filenames start with
+the item number so repeated titles get separate files within one run. Use a new
+`ticketDir` for each meeting to keep earlier tickets.
+
+Run `bun test` to check the input schemas and workflow prompts without invoking
+an agent. Use `bun run typecheck` for the TypeScript checks. With Pillow installed,
+`python3 -B -m unittest discover -s scripts` checks the diagram progress bars.
 
 ## The mapping
 

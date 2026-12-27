@@ -140,7 +140,7 @@ def draw_node(d, n, state, frac, pulse):
     if state == "running" and kind not in ("gate", "wait"):
         bx0, bx1 = b[0] + 18, b[2] - 18
         by = b[3] - 16
-        d.rounded_rectangle([bx0, by, bx1, by + 7], radius=3, fill=(255, 255, 255, 0),
+        d.rounded_rectangle([bx0, by, bx1, by + 7], radius=3, fill=RUN_B,
                             outline=(255, 255, 255), width=1)
         d.rectangle([bx0 + 1, by + 1, bx0 + 1 + (bx1 - bx0 - 2) * frac, by + 6], fill=WHITE)
     # status tag

@@ -10,10 +10,10 @@
 //        single idea and put on a schedule.
 //
 // Run once on demand:
-//   smithers up morning-research-digest.tsx --input '{"topics":["smithers","ai agents"]}'
+//   smithers up workflows/morning-research-digest.tsx --input '{"topics":["smithers","ai agents"]}'
 //
 // Or schedule it for 9am daily (the /last30days habit, automated):
-//   smithers cron add "0 9 * * *" .smithers/workflows/agentic-hacks/morning-research-digest.tsx
+//   smithers cron add "0 9 * * *" workflows/morning-research-digest.tsx
 //   smithers cron list
 
 import { createSmithers } from "smthrs";
