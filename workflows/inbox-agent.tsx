@@ -36,6 +36,11 @@ const triageSchema = z.looseObject({
   reason: z.string(),
 });
 
+const dispatchSchema = z.looseObject({
+  title: z.string().trim().regex(/^.+$/, "Expected a one-line task title"),
+  workflow: z.literal("compound-build"),
+});
+
 const draftSchema = z.looseObject({ subject: z.string(), body: z.string() });
 const approvalSchema = z.object({ approved: z.boolean() });
 const sendSchema = z.looseObject({ sent: z.boolean() });
@@ -44,6 +49,7 @@ const { Workflow, Task, Sequence, Branch, Approval, smithers } = createSmithers(
   input: inputSchema,
   email: emailSchema,
   triage: triageSchema,
+  dispatch: dispatchSchema,
   draft: draftSchema,
   approval: approvalSchema,
   send: sendSchema,
@@ -52,6 +58,7 @@ const { Workflow, Task, Sequence, Branch, Approval, smithers } = createSmithers(
 export default smithers((ctx) => {
   const { mailbox, timeoutMs } = ctx.input;
   const email = ctx.outputMaybe("email", { nodeId: "inbound" });
+  const message = email ? `From: ${email.from}\nSubject: ${email.subject}\n\n${email.body}` : "";
   const triage = ctx.outputMaybe("triage", { nodeId: "triage" });
   const draft = ctx.outputMaybe("draft", { nodeId: "draft" });
   const approval = ctx.outputMaybe("approval", { nodeId: "gate" });
@@ -73,10 +80,7 @@ export default smithers((ctx) => {
             {`Triage this email to ${mailbox}. Is it something to reply to, work
 to do, or noise? Return category ("reply" | "task" | "ignore") and reason.
 
-From: ${email.from}
-Subject: ${email.subject}
-
-${email.body}`}
+${message}`}
           </Task>
         ) : null}
 
@@ -108,12 +112,13 @@ ${draft.body}`}
           </Sequence>
         } />
 
-        {/* Task path: hand it to the build loop instead of replying. */}
-        <Branch if={triage?.category === "task"} then={
-          <Task id="dispatch" output={triageSchema} agent={agents.smart}>
-            {`This email is a work request. Summarize it as a one-line task title
-and note that it should be handed to the compound-build workflow. (Wire a
-Subflow here to actually run it.)\n\n${email?.body}`}
+        {/* Task path: record a handoff for the build loop. */}
+        <Branch if={!!email && triage?.category === "task"} then={
+          <Task id="dispatch" output={dispatchSchema} agent={agents.smart}>
+            {`Summarize this work request as a one-line task title. Return
+{ title, workflow: "compound-build" }. Do not run the workflow or reply.
+
+${message}`}
           </Task>
         } />
       </Sequence>

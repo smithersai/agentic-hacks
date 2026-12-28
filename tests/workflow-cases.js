@@ -2,6 +2,7 @@ import { registerSessions } from "./workflow-sessions.js";
 import { registerBenchmarks } from "./workflow-bench.js";
 import { registerProperties } from "./workflow-properties.js";
 import { describe, expect, test } from "bun:test";
+import { renderWorkflow } from "smthrs/testing";
 
 export function registerWorkflowCases({ render, graph, agents, inbox, errand, brain, recall, digest, meeting, fan, compound, skill }) {
   registerProperties({ graph, render, meeting, fan, inbox, errand, skill, brain });
@@ -52,6 +53,33 @@ export function registerWorkflowCases({ render, graph, agents, inbox, errand, br
       expect(Object.keys(tasks)).toEqual(["inbound", "triage", "dispatch"]);
       expect(tasks.dispatch.children).toContain("compound-build");
       expect(tasks.dispatch.children).toContain(email.body);
+    });
+    test("a request made entirely in the subject reaches dispatch with its sender", () => {
+      const request = { ...email, subject: "Restore the missing download link", body: "" };
+      const { dispatch } = mail({ email: request, triage: { category: "task", reason: "Site fix" } });
+      expect(dispatch.children).toContain(request.subject);
+      expect(dispatch.children).toContain(request.from);
+    });
+    test("a saved task classification alone cannot dispatch a missing email", () => {
+      expect(mail({ triage: { category: "task", reason: "Site fix" } }).dispatch).toBeUndefined();
+    });
+    test("dispatch records a one-line handoff separately from the triage decision", async () => {
+      const triage = { category: "task", reason: "Site fix" };
+      const { tasks } = await renderWorkflow(inbox, {
+        input: inbox.inputSchema.parse({}),
+        outputs: {
+          email: [{ nodeId: "inbound", iteration: 0, ...email, subject: "Fix site", body: "Restore the download link" }],
+          triage: [{ nodeId: "triage", iteration: 0, ...triage }],
+        },
+      });
+      const dispatch = tasks.find((task) => task.nodeId === "dispatch");
+      expect(dispatch.outputTableName).toBe("dispatch");
+      const handoff = { title: "Restore the download link", workflow: "compound-build" };
+      expect(dispatch.outputSchema.parse(handoff)).toEqual(handoff);
+      rejects(dispatch.outputSchema, triage);
+      rejects(dispatch.outputSchema, { ...handoff, title: " " });
+      rejects(dispatch.outputSchema, { ...handoff, title: "Fix\nLink" });
+      rejects(dispatch.outputSchema, { ...handoff, workflow: "inbox-agent" });
     });
     test("reply drafting keeps the original correspondence together", () => {
       const tasks = mail(reply);

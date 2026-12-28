@@ -40,6 +40,11 @@ Meeting input accepts a file path or pasted text in `transcript`. Set `format` t
 the item number so repeated titles get separate files within one run. Use a new
 `ticketDir` for each meeting to keep earlier tickets.
 
+When `inbox-agent` classifies an email as a work request, the `dispatch` step
+uses the sender, subject and body to record a handoff such as
+`{"title":"Restore the download link","workflow":"compound-build"}`.
+Starting the build remains a separate step.
+
 Run `bun test` to check the input schemas and workflow prompts without invoking
 an agent. Use `bun run typecheck` for the TypeScript checks. With Pillow installed,
 `python3 -B -m unittest discover -s scripts` checks the diagram progress bars.
