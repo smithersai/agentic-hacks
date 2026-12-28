@@ -15,3 +15,14 @@ class ProgressTest(unittest.TestCase):
             for sample in (0.125, 0.375, 0.625, 0.875):
                 x = left + 18 + round((right - left - 36) * sample)
                 self.assertEqual(image.getpixel((x, bottom - 13)) == WHITE, sample < fraction)
+
+    def test_empty_full_and_out_of_range(self):
+        node = N("work", 0, 0)
+        left, _, right, bottom = box_of(node)
+        for fraction, boundary in ((-0.5, 0), (1.5, 1)):
+            def render(value):
+                image = Image.new("RGB", (right + 50, bottom + 1))
+                draw_node(ImageDraw.Draw(image), node, "running", value, True)
+                return image.tobytes()
+
+            self.assertEqual(render(fraction), render(boundary))

@@ -142,7 +142,10 @@ def draw_node(d, n, state, frac, pulse):
         by = b[3] - 16
         d.rounded_rectangle([bx0, by, bx1, by + 7], radius=3, fill=RUN_B,
                             outline=(255, 255, 255), width=1)
-        d.rectangle([bx0 + 1, by + 1, bx0 + 1 + (bx1 - bx0 - 2) * frac, by + 6], fill=WHITE)
+        # Pillow includes both endpoints. Never fill the border or spill past it.
+        filled = round((bx1 - bx0 - 1) * max(0, min(1, frac)))
+        if filled:
+            d.rectangle([bx0 + 1, by + 1, bx0 + filled, by + 6], fill=WHITE)
     # status tag
     if tag:
         tw = d.textlength(tag, font=F_TAG)
