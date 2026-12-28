@@ -98,3 +98,9 @@ Read in order, the files go from synchronous-ish to fully event-driven:
 Built with [Smithers](https://smithers.sh) · source hack list by
 [@mvanhorn](https://x.com/mvanhorn). PRs welcome — turn the env hacks into
 Gateway recipes, or add your own.
+
+## Tested behavior
+
+The [workflow tests](tests/workflows.test.js) render the workflows with local fixtures. Repeating a task in a fan-out keeps both entries in order, even when their truncated names match. The tests also check approval and feedback across retries.
+
+Run `bun test tests/workflows.test.js` after setup. When changing these tests, update this guide in the same change. [How the check works](https://github.com/smithersai/action/blob/2c1ef951d3fdb397325333f7c3a26429e5a315af/docs/impact.md)
