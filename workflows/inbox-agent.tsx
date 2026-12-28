@@ -85,7 +85,7 @@ ${message}`}
         ) : null}
 
         {/* Reply path: draft → you approve → send. The agent never sends unblessed. */}
-        <Branch if={triage?.category === "reply"} then={
+        <Branch if={!!email && triage?.category === "reply"} then={
           <Sequence>
             <Task id="draft" output={draftSchema} agent={agents.smart}>
               {`Draft a reply to ${email?.from} re "${email?.subject}". Match a

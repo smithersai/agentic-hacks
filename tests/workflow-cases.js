@@ -106,6 +106,10 @@ export function registerWorkflowCases({ render, graph, agents, inbox, errand, br
     test("approval alone cannot create a send step without a draft", () => {
       expect(mail({ ...reply, approval: yes }).send).toBeUndefined();
     });
+    test("an approved draft cannot send without the original email", () => {
+      const tasks = mail({ triage: reply.triage, draft, approval: yes });
+      expect(Object.keys(tasks)).toEqual(["inbound"]);
+    });
     test("an approved reply addresses the sender with the reviewed draft", () => {
       const { send } = mail({ ...reply, draft, approval: yes });
       expect(send.children).toContain("To: lee@example.test\nSubject: Review slot\n\n" + draft.body);
