@@ -20,13 +20,26 @@ cd agentic-hacks
 bun install          # or pnpm / npm install
 ```
 
-You'll need the Smithers CLI and a coding agent on your PATH:
+With Bun, you can check the input schemas and workflow prompts using local
+fixtures. This step runs without a coding agent.
+
+```bash
+bun test tests/workflows.test.js
+```
+
+To run a workflow, install the Smithers CLI.
 
 ```bash
 bun add -g smthrs   # provides the `smithers` command
 ```
 
-Run any workflow by path:
+For the default setup, install Claude Code, make sure `claude` is on your
+`PATH`, and sign in. The first workflow uses Claude Code for both research
+(`smartTool`) and planning (`smart`). To use another provider, replace
+`providers.claude1` in [agents.ts](./agents.ts) or configure those roles
+separately.
+
+Run a workflow by path.
 
 ```bash
 smithers up workflows/brain-dump-to-plan.tsx --input '{"prompt":"add per-org rate limits"}'
@@ -45,8 +58,7 @@ uses the sender, subject and body to record a handoff such as
 `{"title":"Restore the download link","workflow":"compound-build"}`.
 Starting the build remains a separate step.
 
-Run `bun test` to check the input schemas and workflow prompts without invoking
-an agent. Use `bun run typecheck` for the TypeScript checks. With Pillow installed,
+Use `bun run typecheck` for the TypeScript checks. With Pillow installed,
 `python3 -B -m unittest discover -s scripts` checks the diagram progress bars.
 
 ## The mapping
